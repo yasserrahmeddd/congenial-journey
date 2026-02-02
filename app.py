@@ -59,12 +59,17 @@ with app.app_context():
 from routes import main_bp
 app.register_blueprint(main_bp)
 
-import webview
+try:
+    import webview
+    HAS_WEBVIEW = True
+except ImportError:
+    HAS_WEBVIEW = False
+
 from threading import Thread
 
 def start_flask():
     port = int(os.environ.get('PORT', 5000))
-    app.run(host='127.0.0.1', port=port, debug=False, use_reloader=False)
+    app.run(host='0.0.0.0', port=port, debug=False, use_reloader=False)
 
 if __name__ == '__main__':
     # Start Flask in a background thread
@@ -72,6 +77,12 @@ if __name__ == '__main__':
     t.daemon = True
     t.start()
 
-    # Create a desktop window
-    webview.create_window('Boshkash Academy', 'http://127.0.0.1:5000', width=1280, height=800)
-    webview.start()
+    # Only start desktop window if we are on a PC and not on a server
+    if HAS_WEBVIEW and getattr(sys, 'frozen', False):
+        webview.create_window('Boshkash Academy', 'http://127.0.0.1:5000', width=1280, height=800)
+        webview.start()
+    else:
+        # If on server or running via python directly, just keep the main thread alive
+        import time
+        while True:
+            time.sleep(1)
